@@ -1,0 +1,11 @@
+Skin Segmentation | 245057 pixels | 3 features (B,G,R)
+51433 distinct colors | train 197267 | test 47790
+classes: 1 = skin, 2 = non-skin
+LDA  accuracy 0.933  macro-F1 0.904
+classes 1 2
+[[ 9061   973]
+ [ 2220 35536]]
+QDA  accuracy 0.983  macro-F1 0.974
+classes 1 2
+[[ 9348   686]
+ [  113 37643]]

@@ -4,20 +4,27 @@ import numpy as np
 
 from fw.lda import LDA
 from fw.metrics import accuracy, confusion, macro_f1
-from fw.prep import Scaler, split
+from fw.prep import Scaler
 from fw.qda import QDA
 
 root = Path(__file__).resolve().parent
-raw = np.loadtxt(root / "data" / "glass.data", delimiter=",")
-x, y = raw[:, 1:-1], raw[:, -1].astype(int)
-xtr, xte, ytr, yte = split(x, y, test=0.2, seed=1)
+raw = np.loadtxt(root / "data" / "Skin_NonSkin.txt", dtype=np.uint8)
+x, y = raw[:, :3], raw[:, 3]
+# Keep all occurrences of a BGR triplet on one side of the split.
+colors, group = np.unique(x, axis=0, return_inverse=True)
+group = group.reshape(-1)
+order = np.random.default_rng(1).permutation(len(colors))
+test = np.isin(group, order[:len(colors) // 5])
+xtr, xte, ytr, yte = x[~test], x[test], y[~test], y[test]
 sc = Scaler()
 xtr, xte = sc.fit_transform(xtr), sc.transform(xte)
 
 names = {"LDA": LDA(), "QDA": QDA()}
 out = root / "out"
 out.mkdir(exist_ok=True)
-lines = [f"objects {len(y)}, features {x.shape[1]}, classes {np.unique(y).tolist()}"]
+lines = [f"Skin Segmentation | {len(y)} pixels | 3 features (B,G,R)",
+         f"{len(colors)} distinct colors | train {len(ytr)} | test {len(yte)}",
+         "classes: 1 = skin, 2 = non-skin"]
 
 for name, model in names.items():
     pred = model.fit(xtr, ytr).predict(xte)

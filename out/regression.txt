@@ -1,0 +1,4 @@
+Mario Kart auctions | 143 lots | 141 single-game auctions
+7 listing features | target: total price (USD) | train 112 | test 29
+KernelRidge  MSE 26.407  MAE 3.875  R2 0.739
+Huber  MSE 31.795  MAE 4.196  R2 0.686

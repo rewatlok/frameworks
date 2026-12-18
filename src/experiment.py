@@ -66,25 +66,36 @@ def pipeline(lab, task, own, interactions, params):
     return make_pipeline(*steps)
 
 
+def validation_folds(task, x, y):
+    cv = (StratifiedKFold(4, shuffle=True, random_state=SEED)
+          if task == CLASS else TimeSeriesSplit(4))
+    return list(cv.split(x, y))
+
+
 def search(lab, task, x, y, variants):
-    """На вход подаётся только обучающая часть. Первая конфигурация — база."""
+    """На вход подаётся только обучающая часть. В случае равенства оставляем первый вариант."""
+    folds = validation_folds(task, x, y)
     cls = task == CLASS
-    cv = StratifiedKFold(4, shuffle=True, random_state=SEED) if cls else TimeSeriesSplit(4)
-    folds = list(cv.split(x, y))
-    rows = []
-    for name, interactions, params in variants:
+
+    def measure(variant, own):
+        name, interactions, params = variant
         scores = []
         for train, val in folds:
-            model = pipeline(lab, task, False, interactions, params)
+            model = pipeline(lab, task, own, interactions, params)
             pred = model.fit(x[train], y[train]).predict(x[val])
             scores.append(f1_score(y[val], pred, average="macro") if cls
                           else mean_absolute_error(y[val], pred))
-        rows.append([name, *scores, np.mean(scores), np.std(scores)])
-    table = pd.DataFrame(rows, columns=["Вариант", "I", "II", "III", "IV", "Среднее", "σ"])
-    # Сравниваем базу с лучшей альтернативой, даже если улучшения не получилось.
-    alt = table.loc[1:, "Среднее"]
-    best = alt.idxmax() if cls else alt.idxmin()
-    return table, variants[best]
+        return {"Реализация": "Своя" if own else "sklearn", "Вариант": name,
+                **dict(zip(["I", "II", "III", "IV"], scores)),
+                "Среднее": np.mean(scores), "σ": np.std(scores)}
+
+    rows = [measure(variant, False) for variant in variants]
+    means = [row["Среднее"] for row in rows]
+    best = np.argmax(means) if cls else np.argmin(means)
+    # Свои модели проверяем после фиксации параметров, без второго подбора.
+    for idx in dict.fromkeys([0, best]):
+        rows.append(measure(variants[idx], True))
+    return pd.DataFrame(rows), variants[best]
 
 
 def evaluate(lab, task, data, base, selected):
@@ -109,5 +120,11 @@ def evaluate(lab, task, data, base, selected):
     folder = ROOT / "results"
     folder.mkdir(exist_ok=True)
     suffix = "classification" if task == CLASS else "regression"
-    result.to_csv(folder / f"lab{lab}_{suffix}.csv", index=False)
+    filename = f"lab{lab}_{suffix}.csv"
+    result.to_csv(folder / filename, index=False)
+    details = pd.DataFrame({"Индекс": test, "Факт": y[test]})
+    for (source, stage), pred in predictions.items():
+        details[f"{source}: {stage}"] = pred
+    (folder / "predictions").mkdir(exist_ok=True)
+    details.to_csv(folder / "predictions" / filename, index=False)
     return result, predictions

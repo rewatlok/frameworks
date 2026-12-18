@@ -1,11 +1,12 @@
-Skin Segmentation | 245057 pixels | 3 features (B,G,R)
-51433 distinct colors | train 197267 | test 47790
-classes: 1 = skin, 2 = non-skin
-LDA  accuracy 0.933  macro-F1 0.904
-classes 1 2
-[[ 9061   973]
- [ 2220 35536]]
-QDA  accuracy 0.983  macro-F1 0.974
-classes 1 2
-[[ 9348   686]
- [  113 37643]]
+Balance Scale | 625 objects | 4 features
+classes: B 49, L 288, R 288 | train 500 | test 125
+LDA  accuracy 0.872  macro-F1 0.608
+classes B L R
+[[ 0  0 12]
+ [ 0 61  3]
+ [ 0  1 48]]
+QDA  accuracy 0.944  macro-F1 0.909
+classes B L R
+[[ 9  0  3]
+ [ 0 61  3]
+ [ 1  0 48]]

@@ -4,27 +4,23 @@ import numpy as np
 
 from fw.lda import LDA
 from fw.metrics import accuracy, confusion, macro_f1
-from fw.prep import Scaler
+from fw.prep import Scaler, split
 from fw.qda import QDA
 
 root = Path(__file__).resolve().parent
-raw = np.loadtxt(root / "data" / "Skin_NonSkin.txt", dtype=np.uint8)
-x, y = raw[:, :3], raw[:, 3]
-# Keep all occurrences of a BGR triplet on one side of the split.
-colors, group = np.unique(x, axis=0, return_inverse=True)
-group = group.reshape(-1)
-order = np.random.default_rng(1).permutation(len(colors))
-test = np.isin(group, order[:len(colors) // 5])
-xtr, xte, ytr, yte = x[~test], x[test], y[~test], y[test]
+rows = (root / "data" / "balance-scale.data").read_text(encoding="utf-8").splitlines()
+y = np.array([row.split(",")[0] for row in rows])
+x = np.array([[float(v) for v in row.split(",")[1:]] for row in rows])
+xtr, xte, ytr, yte = split(x, y, test=0.2, seed=1)
 sc = Scaler()
 xtr, xte = sc.fit_transform(xtr), sc.transform(xte)
 
 names = {"LDA": LDA(), "QDA": QDA()}
 out = root / "out"
 out.mkdir(exist_ok=True)
-lines = [f"Skin Segmentation | {len(y)} pixels | 3 features (B,G,R)",
-         f"{len(colors)} distinct colors | train {len(ytr)} | test {len(yte)}",
-         "classes: 1 = skin, 2 = non-skin"]
+counts = ", ".join(f"{c} {int(np.sum(y == c))}" for c in np.unique(y))
+lines = [f"Balance Scale | {len(y)} objects | {x.shape[1]} features",
+         f"classes: {counts} | train {len(ytr)} | test {len(yte)}"]
 
 for name, model in names.items():
     pred = model.fit(xtr, ytr).predict(xte)

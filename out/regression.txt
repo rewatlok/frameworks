@@ -1,4 +1,4 @@
-Mario Kart auctions | 143 lots | 141 single-game auctions
-7 listing features | target: total price (USD) | train 112 | test 29
-KernelRidge  MSE 26.407  MAE 3.875  R2 0.739
-Huber  MSE 31.795  MAE 4.196  R2 0.686
+Istanbul Stock Exchange | 536 days | 7 index returns
+target: ISE return (TL) | train 428 | test 108
+KernelRidge  MSE 0.000156  MAE 0.009130  R2 0.330
+Huber  MSE 0.000136  MAE 0.008811  R2 0.418
